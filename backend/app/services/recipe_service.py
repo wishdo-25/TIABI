@@ -1,4 +1,5 @@
 from app.supabase_client import supabase
+from app.utils.ingredient_parser import parse_ingredient_text
 
 
 def get_all_recipes():
@@ -7,7 +8,30 @@ def get_all_recipes():
 
 
 def create_recipe(recipe_data):
-    response = supabase.table("recipes").insert(recipe_data).execute()
+
+    # 1. Get the ingredient text entered by the user.
+    # ingredient_text = recipe_data["ingredients"]
+
+    # 2. Parse the text into structured ingredients.
+    # parsed_ingredients = parse_ingredient_text(ingredient_text)
+
+    # 3. Prepare the data to send to the database.
+    # recipe_data["ingredients"] = parsed_ingredients
+
+    # 4. Call the PostgreSQL function.
+    response = supabase.rpc(
+        "create_recipe_with_ingredients",
+        {
+            "p_recipename": recipe_data["recipename"],
+            "p_category": recipe_data["category"],
+            "p_duration": recipe_data["duration"],
+            "p_budget": str(recipe_data["budget"]),
+            "p_photo": recipe_data["photo"],
+            "p_steps": recipe_data["steps"],
+            "p_user_id": recipe_data["user_id"],
+            "p_ingredients": recipe_data["ingredients"],
+        },
+    ).execute()
 
     return response.data
 
@@ -18,3 +42,172 @@ def get_recipe_by_id(recipe_id: int):
     )
 
     return response.data
+
+
+from app.supabase_client import supabase
+
+
+def get_explore_recipes(search=None, category=None):
+
+    # Get recipes and their related ingredients.
+    query = supabase.table("recipes").select(
+        "*, recipe_ingredients(quantity, ingredients(ingredient_id, name))"
+    )
+
+    # Apply the category filter if one was selected.
+    if category:
+        query = query.eq("category", category)
+
+    response = query.execute()
+
+    results = []
+
+    # Search text, ignoring uppercase/lowercase and extra spaces.
+    search_text = search.strip().casefold() if search else ""
+
+    for recipe in response.data:
+
+        # Get the ingredients of this recipe.
+        recipe_ingredients = recipe.get("recipe_ingredients") or []
+
+        ingredients = []
+
+        for item in recipe_ingredients:
+
+            ingredient = item.get("ingredients")
+
+            if isinstance(ingredient, list):
+                ingredient = ingredient[0] if ingredient else None
+
+            if ingredient:
+                ingredients.append(
+                    {
+                        "ingredient_id": ingredient["ingredient_id"],
+                        "name": ingredient["name"],
+                        "quantity": item["quantity"],
+                    }
+                )
+
+        # Check whether the search text appears in the recipe name.
+        recipe_name = recipe["recipename"].casefold()
+
+        name_matches = search_text in recipe_name
+
+        # Check whether the search text appears in any ingredient name.
+        ingredient_matches = any(
+            search_text in ingredient["name"].casefold() for ingredient in ingredients
+        )
+
+        # Include the recipe if its name OR an ingredient matches.
+        if search_text and not (name_matches or ingredient_matches):
+            continue
+
+        # Remove the raw Supabase relationship field.
+        recipe_result = {
+            key: value for key, value in recipe.items() if key != "recipe_ingredients"
+        }
+
+        # Return ingredients in a simpler structure for Flutter.
+        recipe_result["ingredients"] = ingredients
+
+        results.append(recipe_result)
+
+    return results
+
+
+def search_recipes(search_data):
+    # Normalize the ingredients entered by the user.
+    # casefold() makes comparison case-insensitive.
+    user_ingredients = {
+        ingredient.strip().casefold()
+        for ingredient in search_data.ingredients
+        if ingredient.strip()
+    }
+
+    # Get recipes together with their ingredients and quantities.
+    query = supabase.table("recipes").select(
+        "*, recipe_ingredients(quantity, ingredients(ingredient_id, name))"
+    )
+
+    # Apply optional filters in the database.
+    if search_data.max_budget is not None:
+        query = query.lte("budget", float(search_data.max_budget))
+
+    if search_data.max_duration is not None:
+        query = query.lte("duration", search_data.max_duration)
+
+    if search_data.category is not None:
+        query = query.eq("category", search_data.category)
+
+    response = query.execute()
+
+    results = []
+
+    for recipe in response.data:
+        recipe_ingredients = recipe.get("recipe_ingredients", [])
+
+        # Extract the ingredients belonging to this recipe.
+        all_ingredients = []
+
+        for item in recipe_ingredients:
+            ingredient = item.get("ingredients")
+
+            # PostgREST normally returns a single related ingredient
+            # as a dictionary. Handle a list too, just in case.
+            if isinstance(ingredient, list):
+                ingredient = ingredient[0] if ingredient else None
+
+            if ingredient:
+                all_ingredients.append(
+                    {
+                        "ingredient_id": ingredient["ingredient_id"],
+                        "name": ingredient["name"],
+                        "quantity": item["quantity"],
+                    }
+                )
+
+        # Ignore recipes that have no ingredients.
+        if not all_ingredients:
+            continue
+
+        matched_ingredients = []
+        missing_ingredients = []
+
+        for ingredient in all_ingredients:
+            normalized_name = ingredient["name"].strip().casefold()
+
+            if normalized_name in user_ingredients:
+                matched_ingredients.append(ingredient)
+            else:
+                missing_ingredients.append(ingredient)
+
+        # Do not return recipes with zero matching ingredients.
+        if not matched_ingredients:
+            continue
+
+        # Calculate the percentage of recipe ingredients available.
+        match_percentage = (len(matched_ingredients) / len(all_ingredients)) * 100
+
+        # Remove the raw relationship data from the recipe object.
+        recipe_result = {
+            key: value for key, value in recipe.items() if key != "recipe_ingredients"
+        }
+
+        # Add the search information.
+        recipe_result["matched_ingredients"] = matched_ingredients
+        recipe_result["missing_ingredients"] = missing_ingredients
+        recipe_result["match_percentage"] = round(match_percentage, 1)
+        recipe_result["is_complete_match"] = len(missing_ingredients) == 0
+
+        results.append(recipe_result)
+
+    # Sort: highest match percentage first.
+    # For equal percentages, prefer fewer missing ingredients.
+    results.sort(
+        key=lambda recipe: (
+            -recipe["match_percentage"],
+            len(recipe["missing_ingredients"]),
+        )
+    )
+
+    return results

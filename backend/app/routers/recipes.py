@@ -1,18 +1,29 @@
-from fastapi import APIRouter, HTTPException
-from app.schemas.recipe import RecipeCreate
+from fastapi import APIRouter, HTTPException, Query
+from app.schemas.recipe import RecipeCreate, RecipeSearchRequest
 from app.services import recipe_service
+from typing import Optional, Literal
 
 router = APIRouter(prefix="/recipes", tags=["Recipes"])
 
 
 # GET: Retrieve all recipes
 @router.get("/")
-def get_recipes():
+# def get_recipes():
+#   try:
+#      return recipe_service.get_all_recipes()
+def get_recipes(
+    search: Optional[str] = Query(default=None),
+    category: Optional[Literal["breakfast", "lunch", "dinner", "dessert"]] = Query(
+        default=None
+    ),
+):
     try:
-        return recipe_service.get_all_recipes()
+        return recipe_service.get_explore_recipes(search=search, category=category)
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(
+            status_code=500, detail=f"Error retrieving recipes: {str(e)}"
+        )
 
 
 # POST: Create a new recipe
@@ -43,3 +54,14 @@ def get_recipe(recipe_id: int):
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/search")
+def search_recipes(search: RecipeSearchRequest):
+    try:
+        return recipe_service.search_recipes(search)
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500, detail=f"Error searching recipes: {str(e)}"
+        )
