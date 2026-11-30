@@ -1,5 +1,6 @@
 from app.supabase_client import supabase
 from app.utils.ingredient_parser import parse_ingredient_text
+from app.services import image_service
 
 
 def get_all_recipes():
@@ -36,15 +37,39 @@ def create_recipe(recipe_data):
     return response.data
 
 
+def create_recipe_with_photo(recipe_data, image_data=None, content_type=None):
+
+    uploaded_path = None
+
+    try:
+        # 1. Upload the photo if provided
+        if image_data is not None:
+            image_result = image_service.upload_image(
+                file_data=image_data, content_type=content_type, folder="recipes"
+            )
+
+            recipe_data["photo"] = image_result["url"]
+            uploaded_path = image_result["path"]
+
+        # 2. Create the recipe in the database
+        result = create_recipe(recipe_data)
+
+        return result
+
+    except Exception:
+        # 3. Delete the photo if recipe creation fails
+        if uploaded_path:
+            image_service.delete_image(uploaded_path)
+
+        raise
+
+
 def get_recipe_by_id(recipe_id: int):
     response = (
         supabase.table("recipes").select("*").eq("recipe_id", recipe_id).execute()
     )
 
     return response.data
-
-
-from app.supabase_client import supabase
 
 
 def get_explore_recipes(search=None, category=None):
