@@ -1,10 +1,10 @@
-from app.supabase_client import supabase
+from app.supabase_client import supabase, supabase_admin
 from app.utils.ingredient_parser import parse_ingredient_text
 from app.services import image_service
 
 
 def get_all_recipes():
-    response = supabase.table("recipes").select("*").execute()
+    response = supabase_admin.table("recipes").select("*").execute()
     return response.data
 
 
@@ -20,7 +20,8 @@ def create_recipe(recipe_data):
     # recipe_data["ingredients"] = parsed_ingredients
 
     # 4. Call the PostgreSQL function.
-    response = supabase.rpc(
+    # response = supabase.rpc(
+    response = supabase_admin.rpc(
         "create_recipe_with_ingredients",
         {
             "p_recipename": recipe_data["recipename"],
@@ -64,18 +65,105 @@ def create_recipe_with_photo(recipe_data, image_data=None, content_type=None):
         raise
 
 
+"""
 def get_recipe_by_id(recipe_id: int):
     response = (
         supabase.table("recipes").select("*").eq("recipe_id", recipe_id).execute()
     )
 
     return response.data
+"""
+
+
+def get_recipe_by_id(recipe_id: int):
+    response = (
+        supabase_admin.table("recipes")
+        .select("*, recipe_ingredients(quantity, ingredients(ingredient_id, name))")
+        .eq("recipe_id", recipe_id)
+        .execute()
+    )
+
+    if not response.data:
+        return None
+
+    recipe = response.data[0]
+
+    # Extract the related ingredients
+    recipe_ingredients = recipe.get("recipe_ingredients") or []
+
+    ingredients = []
+
+    for item in recipe_ingredients:
+        ingredient = item.get("ingredients")
+
+        # Handle the related ingredient if returned as a list
+        if isinstance(ingredient, list):
+            ingredient = ingredient[0] if ingredient else None
+
+        if ingredient:
+            ingredients.append(
+                {
+                    "ingredient_id": ingredient["ingredient_id"],
+                    "name": ingredient["name"],
+                    "quantity": item["quantity"],
+                }
+            )
+
+    # Remove the raw Supabase relationship data
+    recipe.pop("recipe_ingredients", None)
+
+    # Add the ingredients in a clean format
+    recipe["ingredients"] = ingredients
+
+    return recipe
+
+
+def get_recipes_by_user_id(user_id: int):
+    response = (
+        supabase_admin.table("recipes")
+        .select("*, recipe_ingredients(quantity, ingredients(ingredient_id, name))")
+        .eq("user_id", user_id)
+        .execute()
+    )
+
+    results = []
+
+    for recipe in response.data:
+
+        recipe_ingredients = recipe.get("recipe_ingredients") or []
+
+        ingredients = []
+
+        for item in recipe_ingredients:
+            ingredient = item.get("ingredients")
+
+            if isinstance(ingredient, list):
+                ingredient = ingredient[0] if ingredient else None
+
+            if ingredient:
+                ingredients.append(
+                    {
+                        "ingredient_id": ingredient["ingredient_id"],
+                        "name": ingredient["name"],
+                        "quantity": item["quantity"],
+                    }
+                )
+
+        # Remove raw relationship data
+        recipe.pop("recipe_ingredients", None)
+
+        # Add formatted ingredients
+        recipe["ingredients"] = ingredients
+
+        results.append(recipe)
+
+    return results
 
 
 def get_explore_recipes(search=None, category=None):
 
     # Get recipes and their related ingredients.
-    query = supabase.table("recipes").select(
+    query = supabase_admin.table("recipes").select(
         "*, recipe_ingredients(quantity, ingredients(ingredient_id, name))"
     )
 
@@ -150,7 +238,7 @@ def search_recipes(search_data):
     }
 
     # Get recipes together with their ingredients and quantities.
-    query = supabase.table("recipes").select(
+    query = supabase_admin.table("recipes").select(
         "*, recipe_ingredients(quantity, ingredients(ingredient_id, name))"
     )
 
