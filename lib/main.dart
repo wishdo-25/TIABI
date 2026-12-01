@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -117,6 +118,26 @@ class _MyHomePageState extends State<MyHomePage> {
         tooltip: 'Increment',
         child: const Icon(Icons.add),
       ),
+=======
+import 'package:flutter/material.dart';
+import 'screens/login_screen.dart';
+import 'theme/tiabi_theme.dart';
+
+void main() {
+  runApp(const TiabiApp());
+}
+
+class TiabiApp extends StatelessWidget {
+  const TiabiApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Tiabi',
+      debugShowCheckedModeBanner: false,
+      theme: buildTiabiTheme(),
+      home: const LoginScreen(),
+>>>>>>> 3e56e7d3422cfe161d4e96b5abe99ed5b8750ed1
     );
   }
 }

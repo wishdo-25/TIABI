@@ -1,0 +1,239 @@
+import 'package:flutter/material.dart';
+import '../theme/tiabi_theme.dart';
+
+class AddRecipeSheet extends StatefulWidget {
+  const AddRecipeSheet({super.key});
+
+  @override
+  State<AddRecipeSheet> createState() => _AddRecipeSheetState();
+}
+
+class _AddRecipeSheetState extends State<AddRecipeSheet> {
+  int _step = 0;
+  String? _selectedCategory;
+  final _nameCtrl = TextEditingController();
+  final _durationCtrl = TextEditingController();
+  final _budgetCtrl = TextEditingController();
+  final _ingredientsCtrl = TextEditingController();
+  final _stepsCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _durationCtrl.dispose();
+    _budgetCtrl.dispose();
+    _ingredientsCtrl.dispose();
+    _stepsCtrl.dispose();
+    super.dispose();
+  }
+
+  InputDecoration _roundedInput(String hint, {int maxLines = 1}) => InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: maxLines > 1 ? 12 : 10,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(maxLines > 1 ? 14 : 20),
+          borderSide: const BorderSide(color: TiabiColors.borderGrey),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(maxLines > 1 ? 14 : 20),
+          borderSide: const BorderSide(color: TiabiColors.forestGreen, width: 1.4),
+        ),
+      );
+
+  Widget _stepDots() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(2, (i) {
+        final active = i == _step;
+        return Container(
+          margin: const EdgeInsets.symmetric(horizontal: 3),
+          width: active ? 18 : 6,
+          height: 6,
+          decoration: BoxDecoration(
+            color: active ? TiabiColors.forestGreen : TiabiColors.borderGrey,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        );
+      }),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final inset = MediaQuery.viewInsetsOf(context).bottom;
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      padding: EdgeInsets.fromLTRB(18, 12, 18, 18 + inset),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close, color: Color(0xFF1F2937)),
+              ),
+            ),
+            if (_step == 0) ...[
+              Center(
+                child: InkWell(
+                  onTap: () {},
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    width: 138,
+                    height: 112,
+                    decoration: BoxDecoration(
+                      color: TiabiColors.softMint,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFF9BB8A4)),
+                    ),
+                    child: const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.add_photo_alternate_outlined, size: 32, color: TiabiColors.forestGreen),
+                        SizedBox(height: 6),
+                        Text(
+                          'Upload Photo',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: TiabiColors.forestGreen,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text('Recipe name', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500)),
+              const SizedBox(height: 6),
+              TextField(controller: _nameCtrl, decoration: _roundedInput('Enter recipe name')),
+              const SizedBox(height: 10),
+              const Text('Category', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500)),
+              const SizedBox(height: 6),
+              DropdownButtonFormField<String>(
+                value: _selectedCategory,
+                hint: const Text('Category', style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 13)),
+                decoration: _roundedInput('Category'),
+                items: const ['Breakfast', 'Lunch', 'Dinner', 'Dessert']
+                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                    .toList(),
+                onChanged: (v) => setState(() => _selectedCategory = v),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Duration', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500)),
+                        const SizedBox(height: 6),
+                        TextField(controller: _durationCtrl, decoration: _roundedInput('e.g. 30 min')),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Budget (DA)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500)),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: _budgetCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: _roundedInput('e.g. 500 DA'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              _stepDots(),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                height: 40,
+                child: ElevatedButton(
+                  onPressed: () => setState(() => _step = 1),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TiabiColors.forestGreen,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  ),
+                  child: const Text('Next', style: TextStyle(fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ] else ...[
+              const Text('Ingredients', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500)),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _ingredientsCtrl,
+                maxLines: 4,
+                decoration: _roundedInput('List the ingredients and their quantities...', maxLines: 4),
+              ),
+              const SizedBox(height: 12),
+              const Text('How to prepare', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500)),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _stepsCtrl,
+                maxLines: 4,
+                decoration: _roundedInput('Write the preparation steps...', maxLines: 4),
+              ),
+              const SizedBox(height: 14),
+              _stepDots(),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 38,
+                      child: OutlinedButton(
+                        onPressed: () => setState(() => _step = 0),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: TiabiColors.forestGreen,
+                          side: const BorderSide(color: TiabiColors.forestGreen),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        ),
+                        child: const Text('Back', style: TextStyle(fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: SizedBox(
+                      height: 38,
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(context),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TiabiColors.forestGreen,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        ),
+                        child: const Text('Post', style: TextStyle(fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

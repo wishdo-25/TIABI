@@ -46,9 +46,12 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+<<<<<<< HEAD
 
 # Ignore all .env files
 .env*
 
 # Except the example template
 !.env.example
+=======
+>>>>>>> 3e56e7d3422cfe161d4e96b5abe99ed5b8750ed1
