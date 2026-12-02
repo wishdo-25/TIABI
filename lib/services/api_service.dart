@@ -32,6 +32,9 @@ class ApiService {
     final responseData = jsonDecode(response.body);
 
     if (response.statusCode == 200) {
+      accessToken = responseData['session']['access_token'];
+      currentUser = Map<String, dynamic>.from(responseData['user']);
+
       return responseData;
     } else {
       throw Exception(responseData['detail'] ?? 'Login failed');
@@ -113,5 +116,164 @@ class ApiService {
     }
 
     throw Exception(responseData['detail'] ?? 'Failed to create recipe');
+  }
+
+  // Retrieve dishes belonging to the logged-in chef.
+  static Future<List<Map<String, dynamic>>> getMyDishes() async {
+    if (accessToken == null) {
+      throw Exception('You are not logged in. Please log in again.');
+    }
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/dishes/my-dishes'),
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+
+    final responseData = jsonDecode(response.body);
+
+    if (response.statusCode == 200) {
+      final List<dynamic> dishes = responseData['dishes'];
+
+      return dishes.map((dish) => Map<String, dynamic>.from(dish)).toList();
+    }
+
+    throw Exception(responseData['detail'] ?? 'Failed to load your dishes');
+  }
+
+  // Create a new dish for the logged-in chef.
+  static Future<Map<String, dynamic>> createDish({
+    required String dishname,
+    required int duration,
+    required double budget,
+    int? recipeId,
+  }) async {
+    if (accessToken == null) {
+      throw Exception('You are not logged in. Please log in again.');
+    }
+
+    final body = <String, dynamic>{
+      'dishname': dishname,
+      'duration': duration,
+      'budget': budget,
+      'recipe_id': recipeId,
+    };
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/dishes/'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $accessToken',
+      },
+      body: jsonEncode(body),
+    );
+
+    final responseData = jsonDecode(response.body);
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return Map<String, dynamic>.from(responseData['dish']);
+    }
+
+    throw Exception(responseData['detail'] ?? 'Failed to create dish');
+  }
+
+  // Retrieve recipes created by the logged-in user.
+  static Future<List<Map<String, dynamic>>> getMyRecipes() async {
+    if (accessToken == null) {
+      throw Exception('You are not logged in. Please log in again.');
+    }
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/recipes/profile_rp'),
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+
+    final responseData = jsonDecode(response.body);
+
+    if (response.statusCode == 200) {
+      final List<dynamic> recipes;
+
+      if (responseData is List) {
+        recipes = responseData;
+      } else if (responseData is Map && responseData['recipes'] is List) {
+        recipes = responseData['recipes'];
+      } else {
+        throw Exception('Unexpected response when loading your recipes');
+      }
+
+      return recipes
+          .map((recipe) => Map<String, dynamic>.from(recipe))
+          .toList();
+    }
+
+    throw Exception(responseData['detail'] ?? 'Failed to load your recipes');
+  }
+
+  // Retrieve the logged-in chef's profile.
+  static Future<Map<String, dynamic>> getMyProfile() async {
+    if (accessToken == null) {
+      throw Exception('You are not logged in. Please log in again.');
+    }
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/users/me'),
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+
+    final responseData = jsonDecode(response.body);
+
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(responseData['profile']);
+    }
+
+    throw Exception(responseData['detail'] ?? 'Failed to load profile');
+  }
+
+  // Retrieve orders received by the logged-in chef.
+  static Future<List<Map<String, dynamic>>> getChefOrders() async {
+    if (accessToken == null) {
+      throw Exception('You are not logged in. Please log in again.');
+    }
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/orders/chef-orders'),
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+
+    final responseData = jsonDecode(response.body);
+
+    if (response.statusCode == 200) {
+      final List<dynamic> orders = responseData['orders'];
+
+      return orders.map((order) => Map<String, dynamic>.from(order)).toList();
+    }
+
+    throw Exception(responseData['detail'] ?? 'Failed to load chef orders');
+  }
+
+  // Accept or reject a customer order.
+  static Future<Map<String, dynamic>> updateOrderStatus({
+    required int orderId,
+    required String status,
+  }) async {
+    if (accessToken == null) {
+      throw Exception('You are not logged in. Please log in again.');
+    }
+
+    final response = await http.patch(
+      Uri.parse('$baseUrl/orders/$orderId/status'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $accessToken',
+      },
+      body: jsonEncode({'status': status}),
+    );
+
+    final responseData = jsonDecode(response.body);
+
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(responseData['order']);
+    }
+
+    throw Exception(responseData['detail'] ?? 'Failed to update order status');
   }
 }

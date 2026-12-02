@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../theme/tiabi_theme.dart';
 
 class AddDishSheet extends StatefulWidget {
   const AddDishSheet({super.key});
@@ -9,6 +8,8 @@ class AddDishSheet extends StatefulWidget {
 }
 
 class _AddDishSheetState extends State<AddDishSheet> {
+  final _formKey = GlobalKey<FormState>();
+
   final _nameCtrl = TextEditingController();
   final _durationCtrl = TextEditingController();
   final _budgetCtrl = TextEditingController();
@@ -21,94 +22,159 @@ class _AddDishSheetState extends State<AddDishSheet> {
     super.dispose();
   }
 
-  InputDecoration _pillInput(String hint) => InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: TiabiColors.borderGrey),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: TiabiColors.forestGreen, width: 1.4),
-        ),
-      );
+  InputDecoration _pillInput(String hint) {
+    return InputDecoration(
+      hintText: hint,
+      filled: true,
+      fillColor: const Color(0xFFF5F5F5),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide.none,
+      ),
+    );
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    final dishData = {
+      'name': _nameCtrl.text.trim(),
+      'duration': int.parse(_durationCtrl.text.trim()),
+      'budget': double.parse(_budgetCtrl.text.trim()),
+    };
+
+    Navigator.pop(context, dishData);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final inset = MediaQuery.viewInsetsOf(context).bottom;
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
       ),
-      padding: EdgeInsets.fromLTRB(18, 14, 18, 18 + inset),
       child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close, color: Color(0xFF1F2937)),
-              ),
-            ),
-            const Text('Dish name', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500)),
-            const SizedBox(height: 6),
-            TextField(controller: _nameCtrl, decoration: _pillInput('Enter dish name')),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Duration', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500)),
-                      const SizedBox(height: 6),
-                      TextField(controller: _durationCtrl, decoration: _pillInput('e.g. 30 min')),
-                    ],
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 45,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Budget (DA)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500)),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: _budgetCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: _pillInput('e.g. 500 DA'),
-                      ),
-                    ],
+              ),
+
+              const SizedBox(height: 22),
+
+              const Text(
+                'Add a New Dish',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              ),
+
+              const SizedBox(height: 20),
+
+              const Text(
+                'Dish Name',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+
+              const SizedBox(height: 8),
+
+              TextFormField(
+                controller: _nameCtrl,
+                decoration: _pillInput('Enter dish name'),
+                validator: (value) {
+                  if (value == null || value.trim().length < 2) {
+                    return 'Enter at least 2 characters';
+                  }
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 16),
+
+              const Text(
+                'Preparation Duration (minutes)',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+
+              const SizedBox(height: 8),
+
+              TextFormField(
+                controller: _durationCtrl,
+                keyboardType: TextInputType.number,
+                decoration: _pillInput('e.g. 30'),
+                validator: (value) {
+                  final duration = int.tryParse(value ?? '');
+
+                  if (duration == null || duration <= 0) {
+                    return 'Enter a valid duration in minutes';
+                  }
+
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 16),
+
+              const Text(
+                'Price (DA)',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+
+              const SizedBox(height: 8),
+
+              TextFormField(
+                controller: _budgetCtrl,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: _pillInput('e.g. 450'),
+                validator: (value) {
+                  final budget = double.tryParse(value ?? '');
+
+                  if (budget == null || budget < 0) {
+                    return 'Enter a valid price';
+                  }
+
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 24),
+
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: _submit,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF3A806B),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: const Text(
+                    'Add Dish',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            SizedBox(
-              width: double.infinity,
-              height: 40,
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(context, {
-                  'name': _nameCtrl.text.trim(),
-                  'duration': _durationCtrl.text.trim(),
-                  'budget': _budgetCtrl.text.trim(),
-                }),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: TiabiColors.forestGreen,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                ),
-                child: const Text('Add', style: TextStyle(fontWeight: FontWeight.w600)),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
