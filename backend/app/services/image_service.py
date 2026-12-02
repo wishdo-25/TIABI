@@ -1,4 +1,4 @@
-from app.supabase_client import supabase
+from app.supabase_client import supabase_admin
 from uuid import uuid4
 from pathlib import Path
 
@@ -30,18 +30,18 @@ def upload_image(file_data: bytes, content_type: str, folder: str):
     file_path = f"{folder}/{filename}"
 
     # Upload to Supabase Storage.
-    supabase.storage.from_(BUCKET_NAME).upload(
+    supabase_admin.storage.from_(BUCKET_NAME).upload(
         file_path, file_data, file_options={"content-type": content_type}
     )
 
     # Generate public URL.
-    image_url = supabase.storage.from_(BUCKET_NAME).get_public_url(file_path)
+    image_url = supabase_admin.storage.from_(BUCKET_NAME).get_public_url(file_path)
 
     return {"url": image_url, "path": file_path}
 
 
 def delete_image(file_path: str):
 
-    supabase.storage.from_(BUCKET_NAME).remove([file_path])
+    supabase_admin.storage.from_(BUCKET_NAME).remove([file_path])
 
     return {"message": "Image deleted successfully"}

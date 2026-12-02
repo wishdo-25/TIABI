@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
@@ -69,5 +70,48 @@ class ApiService {
 
       throw Exception(responseData['detail'] ?? 'Failed to load recipes');
     }
+  }
+
+  // Create a recipe with an optional photo.
+  static Future<Map<String, dynamic>> createRecipe({
+    required String recipename,
+    required String category,
+    required int duration,
+    required double budget,
+    required String steps,
+    required String ingredients,
+    File? photo,
+  }) async {
+    if (accessToken == null) {
+      throw Exception('You are not logged in. Please log in again.');
+    }
+
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('$baseUrl/recipes/'),
+    );
+
+    request.headers['Authorization'] = 'Bearer $accessToken';
+
+    request.fields['recipename'] = recipename;
+    request.fields['category'] = category.toLowerCase();
+    request.fields['duration'] = duration.toString();
+    request.fields['budget'] = budget.toString();
+    request.fields['steps'] = steps;
+    request.fields['ingredients'] = ingredients;
+
+    if (photo != null) {
+      request.files.add(await http.MultipartFile.fromPath('photo', photo.path));
+    }
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+    final responseData = jsonDecode(response.body);
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return Map<String, dynamic>.from(responseData);
+    }
+
+    throw Exception(responseData['detail'] ?? 'Failed to create recipe');
   }
 }

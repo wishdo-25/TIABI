@@ -21,6 +21,8 @@ def create_recipe(recipe_data):
 
     # 4. Call the PostgreSQL function.
     # response = supabase.rpc(
+    print("Calling Supabase RPC...")
+    print("Ingredients sent to RPC:", recipe_data["ingredients"])
     response = supabase_admin.rpc(
         "create_recipe_with_ingredients",
         {
@@ -45,22 +47,38 @@ def create_recipe_with_photo(recipe_data, image_data=None, content_type=None):
     try:
         # 1. Upload the photo if provided
         if image_data is not None:
+            print("STEP 1: Uploading recipe image...")
             image_result = image_service.upload_image(
                 file_data=image_data, content_type=content_type, folder="recipes"
             )
 
             recipe_data["photo"] = image_result["url"]
             uploaded_path = image_result["path"]
+            print("STEP 1 SUCCESS: Image uploaded")
 
+        else:
+            print("STEP 1: No image provided, skipping upload")
+
+        # 2. Create the recipe
+        print("STEP 2: Calling create_recipe_with_ingredients RPC...")
+        print("Recipe data:", recipe_data)
         # 2. Create the recipe in the database
+
         result = create_recipe(recipe_data)
+
+        print("STEP 2 SUCCESS: Recipe created")
 
         return result
 
-    except Exception:
-        # 3. Delete the photo if recipe creation fails
+    except Exception as e:
+        print("ERROR in create_recipe_with_photo:", repr(e))
+
         if uploaded_path:
-            image_service.delete_image(uploaded_path)
+            try:
+                image_service.delete_image(uploaded_path)
+                print("Uploaded image deleted after failure")
+            except Exception as delete_error:
+                print("Image cleanup failed:", repr(delete_error))
 
         raise
 
