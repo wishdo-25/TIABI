@@ -1,5 +1,5 @@
-
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 class ApiService {
@@ -8,11 +8,13 @@ class ApiService {
   // Store the logged-in user's information temporarily.
   static String? accessToken;
   static Map<String, dynamic>? currentUser;
-  //log out request.
+
+  // Log out request.
   static void logout() {
-  accessToken = null;
-  currentUser = null;
+    accessToken = null;
+    currentUser = null;
   }
+
   // Login request.
   static Future<Map<String, dynamic>> login(
     String username,
@@ -22,13 +24,8 @@ class ApiService {
 
     final response = await http.post(
       url,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
-        'username': username,
-        'password': password,
-      }),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'username': username, 'password': password}),
     );
 
     final responseData = jsonDecode(response.body);
@@ -36,9 +33,41 @@ class ApiService {
     if (response.statusCode == 200) {
       return responseData;
     } else {
-      throw Exception(
-        responseData['detail'] ?? 'Login failed',
-      );
+      throw Exception(responseData['detail'] ?? 'Login failed');
+    }
+  }
+
+  // Retrieve recipes for the Explore screen.
+  static Future<List<Map<String, dynamic>>> getExploreRecipes({
+    String? search,
+    String? category,
+  }) async {
+    final queryParameters = <String, String>{};
+
+    if (search != null && search.trim().isNotEmpty) {
+      queryParameters['search'] = search.trim();
+    }
+
+    if (category != null && category.toLowerCase() != 'all') {
+      queryParameters['category'] = category.toLowerCase();
+    }
+
+    final url = Uri.parse('$baseUrl/recipes/').replace(
+      queryParameters: queryParameters.isEmpty ? null : queryParameters,
+    );
+
+    final response = await http.get(url);
+
+    if (response.statusCode == 200) {
+      final List<dynamic> responseData = jsonDecode(response.body);
+
+      return responseData
+          .map((recipe) => Map<String, dynamic>.from(recipe))
+          .toList();
+    } else {
+      final responseData = jsonDecode(response.body);
+
+      throw Exception(responseData['detail'] ?? 'Failed to load recipes');
     }
   }
 }
