@@ -6,10 +6,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST
-<<<<<<< HEAD
-=======
   jni
->>>>>>> 3e56e7d3422cfe161d4e96b5abe99ed5b8750ed1
 )
 
 set(PLUGIN_BUNDLED_LIBRARIES)
