@@ -276,4 +276,45 @@ class ApiService {
 
     throw Exception(responseData['detail'] ?? 'Failed to update order status');
   }
+
+  static Future<List<dynamic>> searchDishes({
+    required String dishname,
+    required double maxBudget,
+    required int maxDuration,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/dishes/search'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'dishname': dishname,
+        'max_budget': maxBudget,
+        'max_duration': maxDuration,
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      final responseData = jsonDecode(response.body);
+      return responseData['dishes'] ?? [];
+    }
+
+    throw Exception('Failed to search dishes: ${response.body}');
+  }
+
+  static Future<Map<String, dynamic>> createOrder({required int dishId}) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/orders/'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $accessToken',
+      },
+      body: jsonEncode({'dish_id': dishId}),
+    );
+
+    if (response.statusCode == 200) {
+      final responseData = jsonDecode(response.body);
+      return Map<String, dynamic>.from(responseData['order']);
+    }
+
+    throw Exception('Failed to place order: ${response.body}');
+  }
 }
