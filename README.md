@@ -19,10 +19,10 @@ Illustrates the modular boundaries and dependencies across our core implemented 
 
 ### 2. Sequence Diagrams
 * **Personalized Recipe Generation Flow:** Models how user constraints (`mealType`, `maxBudget`, `maxTime`, `ingredients`) are validated and matched against stored recipes. *(Note: Core ingredient, budget, and time filtering are active in v1.0; automated dietary profile weighting is scheduled for Phase 2).*
-[Personalized Recipe Generation Sequence](https://github.com/wishdo-25/TIABI/blob/main/documentation/diagrams/Generate%20Recipes%20Sequence%20diagram.png)
+![Personalized Recipe Generation Sequence](https://github.com/wishdo-25/TIABI/blob/main/documentation/diagrams/Generate%20Recipes%20Sequence%20diagram.png)
 
 * **Chef Dish Request Flow:** End-to-end ordering workflow between Customers and Chefs
-![documentation/dish_request_sequence.png](https://github.com/wishdo-25/TIABI/blob/main/documentation/diagrams/Food%20Request%20Sequence%20diagram.png).
+[documentation/dish_request_sequence.png](https://github.com/wishdo-25/TIABI/blob/main/documentation/diagrams/Food%20Request%20Sequence%20diagram.png).
 * **Use-Case & Database Schema (ERD):** Actor interactions and relational PostgreSQL model hosted on Supabase [use_case.png](https://github.com/wishdo-25/TIABI/blob/main/documentation/diagrams/tiabi_mma_project%20Use%20Case%20diagram.png) & [database_schema.png](https://github.com/wishdo-25/TIABI/blob/main/documentation/database_design/TIABI_DB.png)).
 
 ---
